@@ -8,6 +8,14 @@ on:
         description: "The environment to deploy into"
         required: true
         type: environment
+      lambda_function_name:
+        description: "The name of the Lambda function to deploy"
+        required: true
+        type: choice
+        options:
+          - cloud-dictionary
+          - equip-sme-assistant
+          - image-labels-processor
 
 permissions:
   contents: read
@@ -30,7 +38,7 @@ jobs:
       - name: Read variables from environment
         id: read
         env:
-          FUNCTION_BASE_NAME: gen-ai-equip-sme-assistant
+          FUNCTION_BASE_NAME: ${{ inputs.lambda_function_name }}
           AWS_ENVIRONMENT: ${{ vars.AWS_ENVIRONMENT }}
           AWS_REGION: ${{ vars.AWS_REGION }}
         run: |
@@ -45,7 +53,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   deploy:
-    name: Build and deploy gen-ai-equip-sme-assistant
+    name: Build and deploy ${{ inputs.lambda_function_name }}
     needs: config
     uses: subhamay-bhattacharyya-gha/lambda-build-deploy-reusable-wf/.github/workflows/build-deploy-lambda.yaml@main
     with:
@@ -55,7 +63,7 @@ jobs:
       aws_account_id: ${{ needs.config.outputs.aws_account_id }}
       aws_oidc_role_name: ${{ needs.config.outputs.aws_oidc_role_name }}
       python_version: ${{ needs.config.outputs.python_version }}
-      functions_root: lambda/equip-sme-assistant
+      functions_root: lambda/${{ inputs.lambda_function_name }}
       environment: ${{ inputs.environment }}
       runner: ubuntu-26.04
 

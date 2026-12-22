@@ -7,7 +7,12 @@ Runtime:     Python 3.x (standard library only, no third-party dependencies)
 
 import json
 
+# 1 Import boto3 and create client connection with bedrock
+import boto3
+
 from structured_logging import inject_lambda_context, logger
+
+bedrock_client = boto3.client("bedrock-runtime")
 
 
 def _response(status_code: int, body: dict) -> dict:
@@ -31,12 +36,57 @@ def handler(event, context):
     Returns:
         A dict. Shape depends on the trigger; this returns a generic result.
     """
-    logger.info("Received event", extra={"event": event})
 
     try:
         # ---- Your business logic goes here ----
-        logger.info("Repo synced", extra={"repo": "owner/name", "count": 3})
-        result = {"message": "Hello from Lambda!", "request_id": context.aws_request_id}
+        user_input = event["prompt"]
+        logger.info("User Prompt", extra={"event": event, "user_input": user_input})
+
+        # Define one or more messages using the "user" and "assistant" roles.
+        message_prompt = [{"role": "user", "content": [{"text": user_input}]}]
+
+        # Define system prompt(s).
+        system_prompt = [
+            {
+                "text": "Act as a wind turbine manufacturing assistant. Summarize the logs in 5 lines"
+            }
+        ]
+
+        inference_params = {
+            "maxTokens": 2500,
+            "topP": 0.9,
+            "topK": 20,
+            "temperature": 0.7,
+        }
+
+        request_body = {
+            "schemaVersion": "messages-v1",
+            "messages": message_prompt,
+            "system": system_prompt,
+            "inferenceConfig": inference_params,
+        }
+
+        response = bedrock_client.invoke_model(
+            body=json.dumps(request_body),
+            contentType="application/json",
+            accept="application/json",
+            modelId="amazon.nova-pro-v1:0",
+            trace="ENABLED",
+            # guardrailIdentifier='string',
+            # guardrailVersion='string',
+            performanceConfigLatency="standard",
+            # serviceTier='priority'|'default'|'flex'|'reserved',
+            # requestMetadata='string'
+        )
+
+        # 4 Read the Streaming Body to Bytes (.read method) and then Bytes to Dictionary using json.loads
+        # 5 Extract the text from the dictionary
+        # 6. Update the return statement to return the final response
+
+        result = {
+            "message": "Bedrock Response",
+            "response": json.loads(response["body"].read()),
+        }
         # ---------------------------------------
 
         return _response(200, result)
