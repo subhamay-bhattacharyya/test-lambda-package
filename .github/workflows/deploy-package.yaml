@@ -8,6 +8,12 @@ on:
         description: "The environment to deploy into"
         required: true
         type: environment
+      project_name:
+        description: "The name of the project to deploy"
+        required: true
+        type: choice
+        options:
+          - proj-ztc
       lambda_function_name:
         description: "The name of the Lambda function to deploy"
         required: true
@@ -39,11 +45,12 @@ jobs:
         id: read
         env:
           FUNCTION_BASE_NAME: ${{ inputs.lambda_function_name }}
+          PROJECT_NAME: ${{ inputs.project_name }}
           AWS_ENVIRONMENT: ${{ vars.AWS_ENVIRONMENT }}
           AWS_REGION: ${{ vars.AWS_REGION }}
         run: |
           {
-            echo "function_base_name=${FUNCTION_BASE_NAME}"
+            echo "function_base_name=${{inputs.project_name}}-${FUNCTION_BASE_NAME}"
             echo "function_name=${FUNCTION_BASE_NAME}-${AWS_ENVIRONMENT}-${AWS_REGION}"
             echo "s3_bucket_name=${{ vars.LAMBDA_PACKAGES_S3_BUCKET_NAME }}"
             echo "aws_region=${AWS_REGION}"
