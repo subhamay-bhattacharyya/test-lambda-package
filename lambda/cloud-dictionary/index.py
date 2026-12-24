@@ -1,5 +1,5 @@
 """
-AWS Lambda boilerplate handler.
+AWS Lambda handler.
 
 Entry point: lambda.handler
 Runtime:     Python 3.x (standard library only, no third-party dependencies)
@@ -7,10 +7,6 @@ Runtime:     Python 3.x (standard library only, no third-party dependencies)
 
 import json
 import boto3
-import matplotlib.pyplot as plt
-import matplotlib.patches as patches
-from PIL import Image
-from io import BytesIO
 from structured_logging import get_env_var_or_raise, inject_lambda_context, logger
 from util import get_item
 
@@ -35,7 +31,12 @@ def _response(status_code: int, body: dict) -> dict:
     """Build an API Gateway-compatible proxy response."""
     return {
         "statusCode": status_code,
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "OPTIONS,GET",
+            "Access-Control-Allow-Headers": "Content-Type",
+        },
         "body": json.dumps(body),
     }
 
@@ -56,7 +57,8 @@ def handler(event, context):
 
     try:
 
-        term = (event or {}).get("term")
+        term = event.get("queryStringParameters", {}).get("term", "")
+
         if not term:
             raise ValueError("term is required in the event payload")
 
@@ -64,8 +66,10 @@ def handler(event, context):
         if item is None:
             return _response(404, {"error": f"No definition found for term: {term}"})
 
-        logger.info("Fetched definition", extra={"term": term})
-        return _response(200, {"term": term, "definition": item})
+        logger.info("Fetched definition", extra={"term": term, "definition": item})
+        return _response(
+            200, {"term": item.get("term"), "definition": item.get("definition")}
+        )
 
     except ValueError as exc:
         # Expected, client-side problem (bad input).
