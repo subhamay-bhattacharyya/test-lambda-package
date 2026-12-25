@@ -22,6 +22,7 @@ on:
           - cloud-dictionary
           - equip-sme-assistant
           - image-labels-processor
+          - receipt-processor
 
 permissions:
   contents: read
