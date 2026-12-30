@@ -1,5 +1,5 @@
 name: Build and Deploy Lambda
-run-name: Deploy Lambda proj-ztc-image-labels-processor by ${{ github.actor }}
+run-name: Deploy Lambda ${{ inputs.project_name }}-${{ inputs.lambda_function_name }}${{ inputs.lambda_function_name }} by ${{ github.actor }}
 
 on:
   workflow_dispatch:
@@ -23,6 +23,7 @@ on:
           - equip-sme-assistant
           - image-labels-processor
           - receipt-processor
+          - image-labels
 
 permissions:
   contents: read
